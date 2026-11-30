@@ -16,7 +16,6 @@ h1,h2,h3{font-family:var(--heading);letter-spacing:-.045em;line-height:1.03}
 .header{min-height:87px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:24px}
 .footer a:hover,.text-link:hover{color:var(--dark-orange)}
 .logotype{display:inline-flex;gap:9px;align-items:center;width:max-content;font:900 .88rem/.97 var(--heading);letter-spacing:-.025em}
-.logo-dot{color:var(--dark-orange)}
 .compass{display:inline-block;flex:none;width:32px;height:32px;border:1.5px solid currentColor;border-radius:50%;position:relative;transform:rotate(28deg)}
 .compass::before{content:"";position:absolute;inset:4px 9px;background:var(--orange);clip-path:polygon(50% 0,100% 68%,50% 52%,0 68%)}
 .compass::after{content:"";position:absolute;inset:4px 9px;background:currentColor;clip-path:polygon(50% 100%,100% 68%,50% 52%,0 68%)}
@@ -195,7 +194,8 @@ progress::-moz-progress-bar{background:var(--green);border-radius:10px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(min-width:691px){
   .header .logotype{font-size:clamp(1.5rem,2.55vw,2.125rem);line-height:1.05}
-  .header .wordmark-break{display:none}
+  .wordmark-break{display:none}
+  .footer .logotype{font-size:clamp(1.125rem,1.8vw,1.5rem);line-height:1.05}
   body:has(.quiz-page){display:flex;flex-direction:column;min-height:100dvh}
   body:has(.quiz-page) .header{min-height:clamp(64px,11dvh,87px);flex-shrink:0}
   main:has(.quiz-page){display:flex;flex:1}
