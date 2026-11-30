@@ -50,6 +50,7 @@ const questions = [
 
 const main = document.querySelector('main');
 const dialog = document.querySelector('#order-dialog');
+const passportLink = document.querySelector('.passport-link');
 const byId = new Map(countries.map(item => [item.id, item]));
 const featured = ['jp', 'is', 'pt'];
 const homeScenes = [
@@ -60,14 +61,49 @@ const matchState = { step: 0, answers: [], result: null };
 const countryStates = new Map();
 const newQuiz = () => ({ step: 0, answers: [], score: null });
 const getCountryState = id => countryStates.get(id) || countryStates.set(id, newQuiz()).get(id);
-const guideKey = 'travel-atlas:open-guides';
-const openGuides = new Set();
+const legacyGuideKey = 'travel-atlas:open-guides';
+const stampKey = id => `travel-atlas:passport:${id}`;
+const openGuides = new Map();
+const stampDateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium' });
 let unmountGuideMap;
 try {
-  for (const id of JSON.parse(localStorage.getItem(guideKey) || '[]')) {
-    if (byId.has(id)) openGuides.add(id);
+  const legacyGuides = JSON.parse(localStorage.getItem(legacyGuideKey) || '[]');
+  if (Array.isArray(legacyGuides)) {
+    for (const id of legacyGuides) {
+      if (byId.has(id)) openGuides.set(id, null);
+    }
   }
 } catch { /* The current visit can still unlock a guide. */ }
+
+function readStamp(id) {
+  try {
+    const timestamp = Date.parse(localStorage.getItem(stampKey(id)));
+    if (Number.isFinite(timestamp)) return new Date(timestamp);
+  } catch { /* Storage can be unavailable. */ }
+  return null;
+}
+
+function syncStamps() {
+  for (const { id } of countries) {
+    const date = readStamp(id);
+    if (date) openGuides.set(id, date);
+  }
+}
+
+function collectStamp(id) {
+  const existing = openGuides.get(id) || readStamp(id);
+  if (existing) {
+    openGuides.set(id, existing);
+    return false;
+  }
+
+  const date = new Date();
+  openGuides.set(id, date);
+  try { localStorage.setItem(stampKey(id), date.toISOString()); } catch { /* Available during this visit. */ }
+  return true;
+}
+
+syncStamps();
 
 const button = (href, label, kind = '') => `<a class="button ${kind}" href="${href}">${label}</a>`;
 const back = (href, label) => `<a class="back" href="${href}">${label}</a>`;
@@ -122,6 +158,41 @@ function renderCatalog() {
   ${eyebrow('Атлас путешествий')}<h1 class="page-title">Все направления</h1>
   <p class="lede">Выбери страну, чтобы узнать о ней и открыть викторину.</p></div>${panoramaControl}</div>
   <div class="directory-grid">${countries.map(countryCard).join('')}</div></article>`;
+}
+
+function renderPassport() {
+  syncStamps();
+  const stamps = [...openGuides].sort((a, b) => (b[1]?.getTime() ?? 0) - (a[1]?.getTime() ?? 0));
+  main.innerHTML = `<article class="page passport-page">${back('#', 'На главную')}
+    <div class="passport-cover">
+      <div><h1 class="page-title">Паспорт путешественника</h1>
+      <p>Штамп за каждую викторину, пройденную на 3 из 3.</p></div>
+      <div class="passport-progress">
+        <p id="passport-progress-label">Открыто гидов <strong>${stamps.length} из ${countries.length}</strong></p>
+        <progress aria-labelledby="passport-progress-label" value="${stamps.length}" max="${countries.length}"></progress>
+      </div>
+    </div>
+    <div class="passport-paper">${stamps.length ? `
+      <ul class="passport-stamps">${stamps.map(([id, date], index) => {
+        const item = byId.get(id);
+        const dateLabel = date ? `<time datetime="${date.toISOString()}">${stampDateFormat.format(date)}</time>` : '<span>Гид открыт ранее</span>';
+        return `<li><a class="passport-entry" href="#guide/${id}" aria-label="Открыть гид по стране «${item.name}»">
+          <span class="passport-stamp passport-stamp--${index % 3}">
+            <span class="compass" aria-hidden="true"></span>
+            <strong>${item.name}</strong>
+            ${dateLabel}
+          </span><span class="passport-entry-action">Открыть гид</span>
+        </a></li>`;
+      }).join('')}</ul>
+      <div class="passport-next">${button('#catalog', 'Выбрать следующую страну', 'button-outline')}</div>` : `
+      <div class="passport-empty">
+        <span class="passport-stamp passport-stamp--empty" aria-hidden="true"><span class="compass"></span></span>
+        <div><h2>Здесь будет первый штамп</h2>
+        <p>Выбери любую страну и ответь правильно на три вопроса о ней.</p>
+        ${button('#catalog', 'Выбрать страну')}</div>
+      </div>`}
+    </div>
+  </article>`;
 }
 
 function pickCountry(answers) {
@@ -296,22 +367,20 @@ function renderCountryQuiz(item) {
       return;
     }
     state.score = state.answers.filter(answer => answer === 0).length;
-    if (state.score === item.quiz.length) {
-      openGuides.add(item.id);
-      try { localStorage.setItem(guideKey, JSON.stringify([...openGuides])); } catch { /* Available during this visit. */ }
-    }
-    renderCountryScore(item, state);
+    const newStamp = state.score === item.quiz.length && collectStamp(item.id);
+    renderCountryScore(item, state, newStamp);
   }, () => renderCountryQuiz(item));
 }
 
-function renderCountryScore(item, state) {
+function renderCountryScore(item, state, newStamp = false) {
   const won = state.score === item.quiz.length;
   main.innerHTML = `<article class="page quiz-page">${back(`#country/${item.id}`, 'К странице страны')}
   <div class="quiz-layout"><section class="quiz-content">
     ${eyebrow(`${state.score} из ${item.quiz.length} верно`)}
     <h1 class="page-title" tabindex="-1">${won ? 'Маршрут открыт' : 'Ещё одна попытка?'}</h1>
-    <p class="lede">${won ? 'Секретный гид твой. Открой маршрут и сохрани его на потом.' : 'Для открытия гида нужны три правильных ответа. Викторину можно пройти ещё раз.'}</p>
-    <div class="quiz-result">${won ? button(`#guide/${item.id}`, 'Открыть секретный гид') : '<button class="button" type="button" data-retry>Попробовать снова</button>'}</div>
+    ${won ? `<p class="quiz-stamp${newStamp ? ' quiz-stamp--new' : ''}"><span class="compass" aria-hidden="true"></span>Штамп в паспорте</p>` : `
+    <p class="lede">Для открытия гида нужны три правильных ответа. Викторину можно пройти ещё раз.</p>`}
+    <div class="quiz-result">${won ? `${button(`#guide/${item.id}`, 'Открыть секретный гид')}${button('#passport', 'Мой паспорт', 'button-outline')}` : '<button class="button" type="button" data-retry>Попробовать снова</button>'}</div>
   </section><div class="quiz-side">${photo(item.id, 'eager')}<span class="photo-caption">${item.name}</span></div></div></article>`;
   main.querySelector('[data-retry]')?.addEventListener('click', () => {
     countryStates.set(item.id, newQuiz());
@@ -398,10 +467,13 @@ function render() {
   unmountGuideMap = undefined;
   const [view, id] = location.hash.slice(1).split('/');
   const item = byId.get(id);
-  document.title = item ? `${item.name} — Куда дальше?` : 'Куда дальше? — интерактивный атлас';
+  passportLink.setAttribute('aria-current', view === 'passport' ? 'page' : 'false');
+  document.title = view === 'passport' ? 'Паспорт путешественника — dora the explorer' :
+    item ? `${item.name} — Куда дальше?` : 'Куда дальше? — интерактивный атлас';
   if (view === 'match') renderMatch();
   else if (view === 'result') renderResult();
   else if (view === 'catalog') renderCatalog();
+  else if (view === 'passport') renderPassport();
   else if (view === 'country' && item) renderCountry(item);
   else if (view === 'quiz' && item) renderCountryQuiz(item);
   else if (view === 'guide' && item) renderGuide(item);
