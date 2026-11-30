@@ -42,6 +42,12 @@ h1,h2,h3{font-family:var(--heading);letter-spacing:-.045em;line-height:1.03}
 .header-actions{display:flex;align-items:center;justify-content:flex-end;gap:clamp(7px,2vw,24px)}
 .passport-link{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:0 6px;font-size:.9rem;font-weight:800;color:var(--green)}
 .passport-link[aria-current="page"]{text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--dark-orange)}
+.header-telegram{display:grid;place-items:center;flex:none;width:42px;height:44px;border-radius:6px;color:var(--green)}
+.header-telegram::before{
+  content:"";width:20px;height:20px;background:currentColor;
+  clip-path:polygon(0 40%,100% 3%,84% 96%,53% 71%,38% 87%,38% 59%,82% 22%,27% 51%)
+}
+@media(hover:hover) and (pointer:fine){.header-telegram:hover{background:#e5eae0;color:var(--dark-orange)}}
 .footer a:hover,.text-link:hover{color:var(--dark-orange)}
 .logotype{display:inline-flex;gap:9px;align-items:center;width:max-content;font:900 .88rem/.97 var(--heading);letter-spacing:-.025em}
 .compass{display:inline-block;flex:none;width:32px;height:32px;border:1.5px solid currentColor;border-radius:50%;position:relative;transform:rotate(28deg)}
@@ -136,8 +142,20 @@ h1,h2,h3{font-family:var(--heading);letter-spacing:-.045em;line-height:1.03}
 .how li span{color:#e0e9dc}
 .footer{border-top:1px solid var(--line);min-height:104px;display:flex;align-items:center;justify-content:space-between;gap:16px;color:var(--muted);font-size:.82rem}
 .footer .logotype{color:var(--ink)}
+.footer-links{display:flex;flex-wrap:wrap;align-items:center;gap:4px clamp(16px,3vw,36px)}
+.footer-links a{display:inline-flex;align-items:center;min-height:44px}
+.footer-links [aria-current="page"]{text-decoration:underline;text-underline-offset:4px;color:var(--green)}
 .page{padding-bottom:60px}
 .page-title{font-size:clamp(2.6rem,6.5vw,6.15rem);margin:12px 0;font-weight:900;overflow-wrap:anywhere}
+.about-page{max-width:1120px;margin-inline:auto}
+.about-hero{
+  display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,1fr);overflow:hidden;border-radius:12px;
+  background:radial-gradient(ellipse at 96% 0,#38584a,transparent 78%),var(--green);color:var(--white)
+}
+.about-intro{align-self:center;min-width:0;padding:clamp(25px,5.5vw,76px)}
+.about-intro .page-title{margin:0 0 clamp(20px,3vw,35px);font-size:clamp(2.35rem,5.8vw,5.3rem);text-wrap:balance;overflow-wrap:normal}
+.about-portrait{margin:0;aspect-ratio:5/6;background:#7591a5}
+.about-portrait img{height:100%;object-position:50% 66%}
 .page-top{margin:22px 0 30px}
 .back{display:inline-flex;margin:5px 0 21px;padding:7px 0;font-size:.92rem;font-weight:800;color:var(--muted);text-decoration:underline;text-underline-offset:4px}
 .quiz-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr);min-height:570px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--white)}
@@ -334,6 +352,10 @@ progress::-moz-progress-bar{background:var(--green);border-radius:10px}
   .home-panorama-controls{bottom:12px;right:12px}
   .home-panorama-slide .hero-photo,.home-panorama-slide .panorama-video{object-position:55% center}
   .header-cta{min-height:44px}
+  .header-telegram{width:36px}
+  .about-hero{grid-template-columns:minmax(0,1fr)}
+  .about-portrait{aspect-ratio:4/5}
+  .footer{row-gap:3px}
   .passport-cover{grid-template-columns:minmax(0,1fr)}
   .passport-empty{grid-template-columns:minmax(0,1fr);justify-items:start}
   .passport-stamp--empty{width:156px;min-height:83px}
@@ -370,6 +392,8 @@ progress::-moz-progress-bar{background:var(--green);border-radius:10px}
   .header .compass{width:26px;height:26px}
   .header .compass-needle{inset:3px 7px}
   .header-actions{gap:3px}
+  .header .passport-link{padding-inline:3px}
+  .header .header-cta{max-width:100px;padding-inline:8px}
   .header-cta,.passport-link{font-size:.8rem}
 }
 @media(max-width:540px){

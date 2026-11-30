@@ -51,6 +51,8 @@ const questions = [
 const main = document.querySelector('main');
 const dialog = document.querySelector('#order-dialog');
 const passportLink = document.querySelector('.passport-link');
+const aboutLink = document.querySelector('.about-link');
+const telegramUrl = document.querySelector('.header-telegram').href;
 const byId = new Map(countries.map(item => [item.id, item]));
 const featured = ['jp', 'is', 'pt'];
 const homeScenes = [
@@ -429,14 +431,28 @@ function renderGuide(item) {
 }
 
 function renderOrder(item) {
-  const shareUrl = new URL('https://t.me/share/url');
-  shareUrl.searchParams.set('url', `${location.origin}${location.pathname}#country/${item.id}`);
-  shareUrl.searchParams.set('text', `Привет! Хочу приобрести гид «${item.name}» из атласа «Куда дальше?».`);
+  const orderUrl = new URL(telegramUrl);
+  orderUrl.searchParams.set('text', `Привет! Хочу приобрести гид «${item.name}» из атласа dora the explorer.`);
   dialog.innerHTML = `<h2 id="order-heading">Гид «${item.name}»</h2>
-    <p>Это демонстрация покупки. Telegram откроет готовый текст заявки, получателя можно выбрать там.</p>
-    <div class="quiz-result"><a class="button" href="${shareUrl.toString().replaceAll('&', '&amp;')}" target="_blank" rel="noopener">Открыть Telegram</a>
+    <p>Чтобы узнать, как получить гид, напиши в Telegram.</p>
+    <div class="quiz-result"><a class="button" href="${orderUrl.href}" target="_blank" rel="noopener">Написать в Telegram</a>
     <form method="dialog"><button class="button button-outline">Закрыть</button></form></div>`;
   dialog.showModal();
+}
+
+function renderAbout() {
+  const telegramHandle = new URL(telegramUrl).pathname.slice(1);
+  main.innerHTML = `<article class="page about-page">${back('#', 'На главную')}
+    <div class="about-hero">
+      <div class="about-intro">
+        <h1 class="page-title">О создателе</h1>
+        <a class="button" href="${telegramUrl}" target="_blank" rel="noopener">Telegram · @${telegramHandle}</a>
+      </div>
+      <figure class="about-portrait">
+        <img src="assets/creator-portrait.webp" alt="Фото создателя проекта" width="1020" height="1364" fetchpriority="high">
+      </figure>
+    </div>
+  </article>`;
 }
 
 async function renderCredits() {
@@ -468,12 +484,15 @@ function render() {
   const [view, id] = location.hash.slice(1).split('/');
   const item = byId.get(id);
   passportLink.setAttribute('aria-current', view === 'passport' ? 'page' : 'false');
-  document.title = view === 'passport' ? 'Паспорт путешественника — dora the explorer' :
+  aboutLink.setAttribute('aria-current', view === 'about' ? 'page' : 'false');
+  const pageTitle = view === 'passport' ? 'Паспорт путешественника' : view === 'about' ? 'О создателе' : '';
+  document.title = pageTitle ? `${pageTitle} — dora the explorer` :
     item ? `${item.name} — Куда дальше?` : 'Куда дальше? — интерактивный атлас';
   if (view === 'match') renderMatch();
   else if (view === 'result') renderResult();
   else if (view === 'catalog') renderCatalog();
   else if (view === 'passport') renderPassport();
+  else if (view === 'about') renderAbout();
   else if (view === 'country' && item) renderCountry(item);
   else if (view === 'quiz' && item) renderCountryQuiz(item);
   else if (view === 'guide' && item) renderGuide(item);
