@@ -1,6 +1,7 @@
 import { countries } from './countries.js';
 import { mountPanoramas, panoramaControl, panoramaPoster, panoramaVideo } from './panorama-player.js';
 import { panoramaCredits } from './panorama-credits.js';
+import { mountRouteMap } from './route-map.js';
 
 const questions = [
   ['Где ты хочешь проснуться в первый день?', [
@@ -56,6 +57,7 @@ const newQuiz = () => ({ step: 0, answers: [], score: null });
 const getCountryState = id => countryStates.get(id) || countryStates.set(id, newQuiz()).get(id);
 const guideKey = 'travel-atlas:open-guides';
 const openGuides = new Set();
+let unmountGuideMap;
 try {
   for (const id of JSON.parse(localStorage.getItem(guideKey) || '[]')) {
     if (byId.has(id)) openGuides.add(id);
@@ -277,11 +279,29 @@ function renderGuide(item) {
   if (!openGuides.has(item.id)) { renderCountry(item); return; }
   main.innerHTML = `<article class="page">${back(`#country/${item.id}`, 'К странице страны')}
     <div class="page-top">${eyebrow('Секретный гид')}<h1 class="page-title" tabindex="-1">${item.name}: маршрут</h1>
-    <p class="lede">План поездки по дням. Перед выездом сверь расписание и доступность мест.</p></div>
-    <div class="route-layout"><ol class="route-list">${item.route.map(([day, stop, description]) =>
-      `<li><strong>${day}</strong><h2>${stop}</h2><p>${description}</p></li>`).join('')}</ol>
-    <aside class="route-cover">${photo(item.id, 'eager')}<div><p>Сохрани план, чтобы читать его без интернета.</p>
-       <button class="button" type="button" data-download>Скачать маршрут</button></div></aside></div></article>`;
+    <p class="lede">Выбери точку на карте или день в списке, чтобы посмотреть план.</p></div>
+    <div class="route-layout">
+      <section aria-label="Карта маршрута">
+        <div class="route-map-stage">
+          <div class="route-map" data-route-map></div>
+          <button class="button route-overview" type="button" data-route-overview hidden>Весь маршрут</button>
+          <p class="route-map-status" role="status" data-route-map-status>Загружаем карту…</p>
+        </div>
+        <p class="route-map-note">Пунктир показывает порядок остановок.</p>
+      </section>
+      <div class="route-sidebar">
+        <ol class="route-list">${item.route.map(([day, stop, description], index) => `<li>
+          <h2><button class="route-stop" type="button" data-route-stop aria-expanded="${index === 0}" aria-controls="route-day-${index}">
+            <span class="route-stop-number" aria-hidden="true">${index + 1}</span>
+            <span><span class="route-stop-day">${day}</span>${stop}</span>
+          </button></h2>
+          <p id="route-day-${index}" class="route-detail" ${index === 0 ? '' : 'hidden'}>${description}</p>
+        </li>`).join('')}</ol>
+        <aside class="route-cover"><div><p>Сохрани план, чтобы читать его без интернета.</p>
+          <button class="button" type="button" data-download>Скачать маршрут</button></div></aside>
+      </div>
+    </div></article>`;
+  unmountGuideMap = mountRouteMap(main, item);
   main.querySelector('[data-download]').addEventListener('click', () => {
     const lines = item.route.map(([day, stop, description]) => `${day} — ${stop}\n${description}`);
     const file = new Blob([`Куда дальше?\nСекретный гид — ${item.name}\n\n${lines.join('\n\n')}\n`], { type: 'text/plain;charset=utf-8' });
@@ -329,6 +349,8 @@ async function renderCredits() {
 }
 
 function render() {
+  unmountGuideMap?.();
+  unmountGuideMap = undefined;
   const [view, id] = location.hash.slice(1).split('/');
   const item = byId.get(id);
   document.title = item ? `${item.name} — Куда дальше?` : 'Куда дальше? — интерактивный атлас';

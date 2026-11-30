@@ -117,16 +117,39 @@ progress::-moz-progress-bar{background:var(--green);border-radius:10px}
 .unlock .button{margin-top:17px}
 .text-link{background:none;border:0;color:var(--green);padding:5px 0;font-weight:800;text-decoration:underline;text-underline-offset:4px}
 .unlock .text-link{display:block;margin-top:13px;text-align:left}
-.route-layout{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:25px;align-items:start}
+.route-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(290px,1fr);gap:20px;align-items:start}
+.route-map-stage{position:relative;isolation:isolate;overflow:hidden;border:1px solid #aabbab;border-radius:10px;background:#dce6d9}
+.route-map{height:clamp(370px,58vh,550px);background:repeating-linear-gradient(0deg,transparent 0 47px,#738b741f 47px 48px),repeating-linear-gradient(90deg,#e6ece0 0 47px,#cfdacb 47px 48px)}
+.route-overview,.route-map-status{position:absolute;left:12px;z-index:500;border:1px solid var(--line);background:var(--white);color:var(--ink)}
+.route-overview{top:12px;min-height:40px;padding:8px 12px}
+.route-overview:hover{background:#e4ebe0}
+.route-map-status{bottom:28px;border-radius:6px;padding:7px 10px;font-size:.85rem}
+.route-map-note{margin-top:6px;color:var(--muted);font-size:.85rem}
+.route-overview[hidden],.route-map-status[hidden],.route-detail[hidden]{display:none}
+.route-map .leaflet-control-zoom a{color:var(--green)}
+.route-map .leaflet-control-attribution{max-width:calc(100% - 8px);font-size:.7rem}
+.route-map .route-marker span,.route-stop-number{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--green);color:#fff;font:800 1rem/1 var(--body)}
+.route-map .route-marker span{border:3px solid var(--white);box-shadow:0 2px 8px #142b2260;animation:route-pin-in .42s ease-out calc(var(--stop-index) * 115ms) both}
+.route-map .route-marker.is-selected span,.route-stop[aria-expanded="true"] .route-stop-number{background:var(--orange);color:var(--ink)}
+@keyframes route-pin-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.route-popup{font:600 .9rem/1.42 var(--body);color:var(--ink)}
+.route-popup>span{display:block;color:var(--dark-orange);font-weight:800}
+.route-popup strong{display:block;margin-top:2px;font:800 1.1rem/1.12 var(--heading)}
+.route-popup p{margin:7px 0 0}
+.route-sidebar{display:grid;gap:12px}
 .route-list{list-style:none;padding:0;margin:0;background:var(--white);border:1px solid var(--line);border-radius:10px}
-.route-list li{padding:23px clamp(20px,4vw,45px);border-bottom:1px solid var(--line)}
+.route-list li{border-bottom:1px solid var(--line)}
 .route-list li:last-child{border:0}
-.route-list strong{display:block;color:var(--dark-orange);font-size:.85rem}
-.route-list h2{font-size:clamp(1.4rem,3vw,2.25rem);margin:5px 0 8px}
+.route-stop{display:grid;grid-template-columns:38px 1fr;gap:12px;align-items:center;width:100%;padding:14px 16px;border:0;background:none;color:var(--ink);font:800 clamp(1.05rem,2vw,1.48rem)/1.12 var(--heading);letter-spacing:-.025em;text-align:left;overflow-wrap:anywhere}
+.route-stop[aria-expanded="true"]{background:#e9efe5}
+.route-list li:first-child .route-stop{border-radius:9px 9px 0 0}
+.route-stop:focus-visible{outline-offset:-4px}
+.route-stop-number{width:38px;height:38px}
+.route-stop-day{display:block;margin-bottom:4px;color:var(--dark-orange);font:800 .86rem/1.26 var(--body);letter-spacing:0}
+.route-detail{padding:10px 17px 17px 66px;color:var(--muted)}
 .route-cover{background:var(--green);color:#fff;border-radius:10px;overflow:hidden}
-.route-cover img{height:220px}
-.route-cover div{padding:25px}
-.route-cover .button{margin-top:14px}
+.route-cover div{padding:18px}
+.route-cover .button{margin-top:10px}
 .dialog{width:min(100% - 32px,520px);border:1px solid var(--line);border-radius:14px;background:var(--white);color:var(--ink);padding:30px}
 .dialog::backdrop{background:#102019aa}
 .dialog h2{font-size:2rem;margin-bottom:12px}
@@ -186,5 +209,8 @@ progress::-moz-progress-bar{background:var(--green);border-radius:10px}
   .dialog{padding:20px}
   .dialog .quiz-result>*{width:100%}
   .dialog .quiz-result form .button{width:100%}
+  .route-map{height:clamp(270px,50svh,370px)}
+  .route-map .leaflet-control-zoom a{width:38px;height:38px;line-height:38px}
+  .route-detail{padding-left:17px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
