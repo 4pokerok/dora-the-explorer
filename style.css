@@ -45,8 +45,27 @@ h1,h2,h3{font-family:var(--heading);letter-spacing:-.045em;line-height:1.03}
 .footer a:hover,.text-link:hover{color:var(--dark-orange)}
 .logotype{display:inline-flex;gap:9px;align-items:center;width:max-content;font:900 .88rem/.97 var(--heading);letter-spacing:-.025em}
 .compass{display:inline-block;flex:none;width:32px;height:32px;border:1.5px solid currentColor;border-radius:50%;position:relative;transform:rotate(28deg)}
-.compass::before{content:"";position:absolute;inset:4px 9px;background:var(--orange);clip-path:polygon(50% 0,100% 68%,50% 52%,0 68%)}
-.compass::after{content:"";position:absolute;inset:4px 9px;background:currentColor;clip-path:polygon(50% 100%,100% 68%,50% 52%,0 68%)}
+.compass::before,.compass-needle::before{content:"";position:absolute;inset:4px 9px;background:var(--orange);clip-path:polygon(50% 0,100% 68%,50% 52%,0 68%)}
+.compass::after,.compass-needle::after{content:"";position:absolute;inset:4px 9px;background:currentColor;clip-path:polygon(50% 100%,100% 68%,50% 52%,0 68%)}
+.compass--animated{transform:none}
+.compass--animated::before{
+  inset:1px;clip-path:none;background:repeating-conic-gradient(from -3deg,currentColor 0 6deg,transparent 6deg 30deg);
+  mask-image:radial-gradient(farthest-side,transparent 74%,#000 76% 91%,transparent 93%);opacity:.64
+}
+.compass--animated::after{content:none}
+.compass-needle{
+  position:absolute;inset:4px 9px;transform:rotate(28deg);
+  animation:compass-sway 5.6s ease-in-out infinite
+}
+.compass-needle::before,.compass-needle::after{inset:0}
+@keyframes compass-sway{
+  0%,100%{transform:rotate(28deg)}
+  16%{transform:rotate(106deg)}
+  34%{transform:rotate(-36deg)}
+  54%{transform:rotate(68deg)}
+  72%{transform:rotate(7deg)}
+  88%{transform:rotate(34deg)}
+}
 .button{display:inline-flex;min-height:50px;align-items:center;justify-content:center;gap:8px;padding:12px 23px;border:1px solid transparent;border-radius:6px;background:var(--orange);color:#1c211a;font-weight:800;font-size:.94rem;line-height:1.2;text-align:center;transition:background .18s,border-color .18s,color .18s}
 .button:hover{background:#ff865a}
 .button-outline{background:transparent;border-color:#aab7ab;color:var(--ink)}
@@ -349,7 +368,7 @@ progress::-moz-progress-bar{background:var(--green);border-radius:10px}
 @media(max-width:365px){
   .header .logotype{gap:6px}
   .header .compass{width:26px;height:26px}
-  .header .compass::before,.header .compass::after{inset:3px 7px}
+  .header .compass-needle{inset:3px 7px}
   .header-actions{gap:3px}
   .header-cta,.passport-link{font-size:.8rem}
 }
