@@ -3,7 +3,7 @@ import { mountPanoramas, panoramaControl, panoramaPoster, panoramaVideo } from '
 import { panoramaCredits } from './panorama-credits.js';
 import { mountRouteMap } from './route-map.js';
 import { countryGuides } from './country-guides.js';
-import { rollWorldTransition } from './world-transition.js';
+import { rollWorldTransition } from './world-transition.js?v=slower-globe';
 
 const questions = [
   ['Где ты хочешь проснуться в первый день?', [

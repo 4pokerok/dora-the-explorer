@@ -91,7 +91,7 @@ export async function rollWorldTransition(swapPage) {
   const surface = overlay.querySelector('.world-switch__surface');
   const radius = globe.offsetWidth / 2;
   const width = overlay.offsetWidth;
-  const rollDuration = 865;
+  const rollDuration = 1000;
   const easing = 'cubic-bezier(.56,.02,.33,1)';
   let stopPainting;
   let swapped = false;
@@ -104,7 +104,7 @@ export async function rollWorldTransition(swapPage) {
     surface.animate([{ transform: 'rotate(14deg)' }, { transform: 'rotate(-129deg)' }],
       { duration: rollDuration, easing, fill: 'both' });
     const cover = wash.animate([{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }],
-      { duration: 700, easing, fill: 'both' });
+      { duration: 800, easing, fill: 'both' });
     try { stopPainting = paintEarth(overlay.querySelector('canvas'), roll, rollDuration); }
     catch { /* The sphere has a CSS fallback when the texture is unavailable. */ }
 
@@ -112,7 +112,7 @@ export async function rollWorldTransition(swapPage) {
     swapped = true;
     swapPage();
     const reveal = overlay.animate([{ opacity: 1 }, { opacity: 0 }],
-      { duration: 265, easing: 'ease-out', fill: 'both' });
+      { duration: 310, easing: 'ease-out', fill: 'both' });
     await reveal.finished.catch(() => {});
   } finally {
     stopPainting?.();
