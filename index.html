@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f5ee">
+  <meta name="description" content="Ответь на десять вопросов, найди свою страну и открой маршрут в интерактивном атласе «Куда дальше?».">
+  <title>Куда дальше? — интерактивный атлас</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=panoramas">
+  <script type="module" src="app.js?v=panoramas"></script>
+</head>
+<body>
+  <a class="skip" href="#main-content">К содержанию</a>
+  <header class="frame header">
+    <a class="logotype" href="#" aria-label="dora the explorer — главная"><span class="compass" aria-hidden="true"></span><span>dora the <br class="wordmark-break">explorer</span></a>
+    <a class="button button-outline header-cta" href="#match" data-new-match>Подобрать страну</a>
+  </header>
+  <main id="main-content" class="frame" tabindex="-1"></main>
+  <footer class="frame footer">
+    <a class="logotype" href="#"><span class="compass" aria-hidden="true"></span><span>КУДА <br>ДАЛЬШЕ<span class="logo-dot">.</span></span></a>
+    <span>Интерактивный атлас путешествий</span>
+    <a href="#photos">Источники фото и видео</a>
+  </footer>
+  <dialog id="order-dialog" class="dialog" aria-labelledby="order-heading"></dialog>
+  <noscript><p class="frame">Включи JavaScript, чтобы открыть атлас и пройти опрос.</p></noscript>
+</body>
+</html>
