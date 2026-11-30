@@ -125,7 +125,6 @@ progress::-moz-progress-bar{background:var(--green);border-radius:10px}
 .route-overview{top:12px;min-height:40px;padding:8px 12px}
 .route-overview:hover{background:#e4ebe0}
 .route-map-status{bottom:28px;border-radius:6px;padding:7px 10px;font-size:.85rem}
-.route-map-note{margin-top:6px;color:var(--muted);font-size:.85rem}
 .route-overview[hidden],.route-map-status[hidden],.route-detail[hidden]{display:none}
 .route-map .leaflet-control-zoom a{color:var(--green)}
 .route-map .leaflet-control-attribution{max-width:calc(100% - 8px);font-size:.7rem}

@@ -2,6 +2,9 @@ import { panoramaCredits } from './panorama-credits.js';
 
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const players = new Map();
+const warmups = new Map();
+const lookAhead = 6;
+const maxWarmups = 2;
 let enabledByUser;
 
 const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
@@ -27,6 +30,59 @@ function playbackEnabled() {
   return enabledByUser ?? (!motionPreference.matches && !navigator.connection?.saveData);
 }
 
+function attachSource(video) {
+  if (video.hasAttribute('src')) return;
+  video.preload = 'auto';
+  video.src = video.dataset.panoramaSrc;
+}
+
+function finishWarmup(video) {
+  const timeout = warmups.get(video);
+  if (timeout === undefined) return false;
+  window.clearTimeout(timeout);
+  warmups.delete(video);
+  return true;
+}
+
+function resetSource(video) {
+  video.preload = 'none';
+  video.removeAttribute('src');
+  video.load();
+}
+
+function warmUpcoming(active) {
+  const connection = navigator.connection;
+  const entries = [...players];
+  const lastOnScreen = entries.findLastIndex(([, player]) => player.visibility >= .2);
+  const canWarm = playbackEnabled() && !document.hidden && !motionPreference.matches && !connection?.saveData
+    && connection?.effectiveType !== 'slow-2g' && connection?.effectiveType !== '2g';
+  const upcoming = canWarm ? entries.slice(lastOnScreen + 1, lastOnScreen + 1 + lookAhead) : [];
+  const candidates = new Set(upcoming.map(([video]) => video));
+
+  for (const video of warmups.keys()) {
+    if (active.has(video)) finishWarmup(video);
+    else if (!candidates.has(video)) {
+      finishWarmup(video);
+      resetSource(video);
+    }
+  }
+
+  for (const [video, player] of upcoming) {
+    if (warmups.size >= maxWarmups) break;
+    if (player.failed || player.warmupTimedOut || video.hasAttribute('src')) continue;
+    warmups.set(video, window.setTimeout(() => {
+      finishWarmup(video);
+      // If the browser ignores preload, let the next videos try and keep normal playback available.
+      if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+        player.warmupTimedOut = true;
+        resetSource(video);
+      }
+      syncPlayback();
+    }, 8000));
+    attachSource(video);
+  }
+}
+
 function syncPlayback() {
   const enabled = playbackEnabled();
   const label = enabled ? 'Приостановить панорамы' : 'Включить панорамы';
@@ -50,25 +106,39 @@ function syncPlayback() {
     } else if (!player.requested) {
       player.requested = true;
       video.muted = true;
-      if (!video.hasAttribute('src')) video.src = video.dataset.panoramaSrc;
+      attachSource(video);
       video.play().catch(() => {
         // Keep the poster visible if the browser declines autoplay.
       });
     }
   }
+  warmUpcoming(active);
 }
 
 export function mountPanoramas(root) {
   observer?.disconnect();
-  for (const video of players.keys()) video.pause();
+  for (const video of players.keys()) {
+    finishWarmup(video);
+    video.pause();
+    if (video.hasAttribute('src')) resetSource(video);
+  }
   players.clear();
 
   for (const video of root.querySelectorAll('[data-panorama-src]')) {
-    players.set(video, { visibility: observer ? 0 : 1, requested: false, failed: false });
+    players.set(video, { visibility: observer ? 0 : 1, requested: false, failed: false, warmupTimedOut: false });
+    const warmupReady = () => {
+      if (finishWarmup(video)) syncPlayback();
+    };
+    video.addEventListener('canplaythrough', warmupReady);
+    video.addEventListener('suspend', () => {
+      if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) warmupReady();
+    });
     video.addEventListener('playing', () => video.classList.add('is-playing'), { once: true });
     video.addEventListener('error', () => {
       const player = players.get(video);
-      if (player) player.failed = true;
+      if (!player) return;
+      player.failed = true;
+      finishWarmup(video);
       video.classList.remove('is-playing');
       syncPlayback();
     }, { once: true });

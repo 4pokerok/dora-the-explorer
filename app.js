@@ -1,5 +1,5 @@
 import { countries } from './countries.js';
-import { mountPanoramas, panoramaControl, panoramaPoster, panoramaVideo } from './panorama-player.js';
+import { mountPanoramas, panoramaControl, panoramaPoster, panoramaVideo } from './panorama-player.js?v=video-preload';
 import { panoramaCredits } from './panorama-credits.js';
 import { mountRouteMap } from './route-map.js';
 
@@ -287,7 +287,6 @@ function renderGuide(item) {
           <button class="button route-overview" type="button" data-route-overview hidden>Весь маршрут</button>
           <p class="route-map-status" role="status" data-route-map-status>Загружаем карту…</p>
         </div>
-        <p class="route-map-note">Пунктир показывает порядок остановок.</p>
       </section>
       <div class="route-sidebar">
         <ol class="route-list">${item.route.map(([day, stop, description], index) => `<li>
