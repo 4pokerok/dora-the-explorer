@@ -4,6 +4,7 @@ import { panoramaCredits } from './panorama-credits.js';
 import { mountRouteMap } from './route-map.js';
 import { countryGuides } from './country-guides.js';
 import { playTravelTransition } from './travel-transition.js?v=travel-intro';
+import { countryGallery, mountCountryGallery, closeCountryGallery } from './country-gallery.js?v=country-galleries';
 
 const questions = [
   ['Где ты хочешь проснуться в первый день?', [
@@ -334,6 +335,7 @@ function countryEditorial(item) {
       <ul class="country-place-list">${places.map(([name, description]) => `<li>
         <h3>${name}</h3><p>${description}</p></li>`).join('')}</ul>
     </section>
+    ${countryGallery(item.id)}
     <div class="country-practical">
       <section class="country-practical-block"><h2>Что обязательно попробовать</h2><p>${food}</p></section>
       <section class="country-practical-block"><h2>Когда лучше ехать</h2><p>${season}</p></section>
@@ -354,6 +356,7 @@ function renderCountry(item) {
     ${unlocked ? button(`#guide/${item.id}`, 'Открыть гид', 'button-dark') : button(`#quiz/${item.id}`, 'Открыть викторину', 'button-dark')}
     ${unlocked ? '' : `<button class="text-link" type="button" data-order="${item.id}">Хочу купить гид отдельно</button>`}</aside>
   </div></article>`;
+  mountCountryGallery(main, item.id);
 }
 
 function renderCountryQuiz(item) {
@@ -531,6 +534,7 @@ function pageHash(hash) {
 
 async function navigatePage() {
   if (dialog.open) dialog.close();
+  closeCountryGallery();
   if (transitionPhase === 'covering') return;
   if (transitionPhase === 'covered' || pageHash(shownHash) === pageHash(location.hash)) {
     renderCurrentPage();

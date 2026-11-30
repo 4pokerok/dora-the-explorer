@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800;900&amp;family=Manrope:wght@400;500;600;700;800&amp;family=PT+Serif:wght@400;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=creator-story">
-  <script type="module" src="app.js?v=creator-story"></script>
+  <link rel="stylesheet" href="style.css?v=country-galleries">
+  <script type="module" src="app.js?v=country-galleries"></script>
 </head>
 <body>
   <a class="skip" href="#main-content">К содержанию</a>
@@ -35,6 +35,25 @@
     </nav>
   </footer>
   <dialog id="order-dialog" class="dialog" aria-labelledby="order-heading"></dialog>
+  <dialog id="gallery-dialog" class="gallery-dialog" aria-labelledby="gallery-heading">
+    <header class="gallery-dialog-heading">
+      <h2 id="gallery-heading"></h2>
+      <form method="dialog"><button class="button button-outline" type="submit" autofocus>Закрыть</button></form>
+    </header>
+    <figure>
+      <img class="gallery-image" alt="">
+      <figcaption class="gallery-credit">
+        <a class="gallery-author" target="_blank" rel="noopener"></a>
+        <span aria-hidden="true">·</span>
+        <a class="gallery-license" target="_blank" rel="noopener"></a>
+      </figcaption>
+    </figure>
+    <div class="gallery-controls">
+      <button class="button button-outline gallery-prev" type="button">Назад</button>
+      <span class="gallery-counter" role="status"></span>
+      <button class="button button-outline gallery-next" type="button">Дальше</button>
+    </div>
+  </dialog>
   <noscript><p class="frame">Включи JavaScript, чтобы открыть атлас и пройти опрос.</p></noscript>
 </body>
 </html>
