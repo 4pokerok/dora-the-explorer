@@ -2,6 +2,7 @@ import { countries } from './countries.js';
 import { mountPanoramas, panoramaControl, panoramaPoster, panoramaVideo } from './panorama-player.js?v=home-panoramas';
 import { panoramaCredits } from './panorama-credits.js';
 import { mountRouteMap } from './route-map.js';
+import { countryGuides } from './country-guides.js';
 
 const questions = [
   ['Где ты хочешь проснуться в первый день?', [
@@ -241,17 +242,38 @@ function renderResult() {
     <div class="quiz-result"><a class="text-link" href="#match" data-new-match>Пройти опрос заново</a></div></article>`;
 }
 
+function countryEditorial(item) {
+  const { places, food, season, source } = countryGuides[item.id];
+  return `<div class="country-editorial">
+    <section class="country-intro" aria-labelledby="country-about">
+      <h2 id="country-about">О стране</h2>
+      <p class="country-lede">${item.intro}</p>
+      <p class="capital">${item.id === 'id' ? item.capital : `Столица: ${item.capital}`}</p>
+    </section>
+    <section class="country-places" aria-labelledby="country-places">
+      <h2 id="country-places">Что посмотреть</h2>
+      <ul class="country-place-list">${places.map(([name, description]) => `<li>
+        <h3>${name}</h3><p>${description}</p></li>`).join('')}</ul>
+    </section>
+    <div class="country-practical">
+      <section class="country-practical-block"><h2>Что обязательно попробовать</h2><p>${food}</p></section>
+      <section class="country-practical-block"><h2>Когда лучше ехать</h2><p>${season}</p></section>
+    </div>
+    <p class="country-source"><a href="${source[1]}" target="_blank" rel="noopener">${source[0]}</a></p>
+  </div>`;
+}
+
 function renderCountry(item) {
   const unlocked = openGuides.has(item.id);
   const source = matchState.result?.id === item.id ? ['#result', 'К результату подбора'] : ['#catalog', 'К списку стран'];
   main.innerHTML = `<article class="page">${back(...source)}
   ${heroCountry(item, item.region, item.tagline, button(`#quiz/${item.id}`, 'Пройти викторину'))}
   <div class="country-main">
-    <section class="country-copy"><h2>О стране</h2><p>${item.intro}</p><p class="capital">${item.id === 'id' ? item.capital : `Столица: ${item.capital}`}</p></section>
-    <section class="unlock"><h2>Секретный маршрут</h2>
+    ${countryEditorial(item)}
+    <aside class="unlock" aria-labelledby="country-secret"><h2 id="country-secret">Секретный маршрут</h2>
     <p>${unlocked ? 'Гид открыт. Его можно посмотреть и сохранить.' : 'Ответь правильно на все три вопроса о стране, чтобы открыть гид с маршрутом.'}</p>
     ${unlocked ? button(`#guide/${item.id}`, 'Открыть гид', 'button-dark') : button(`#quiz/${item.id}`, 'Открыть викторину', 'button-dark')}
-    ${unlocked ? '' : `<button class="text-link" type="button" data-order="${item.id}">Хочу купить гид отдельно</button>`}</section>
+    ${unlocked ? '' : `<button class="text-link" type="button" data-order="${item.id}">Хочу купить гид отдельно</button>`}</aside>
   </div></article>`;
 }
 
