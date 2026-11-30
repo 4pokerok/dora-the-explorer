@@ -1,11 +1,12 @@
 const textureUrl = new URL('./assets/globe-earth.jpg', import.meta.url).href;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const phoneScreen = window.matchMedia('(max-width: 690px), (hover: none) and (pointer: coarse) and (max-height: 540px)');
 const earth = new Image();
 earth.decoding = 'async';
 earth.fetchPriority = 'low';
 
 function loadEarth() {
-  if (!reducedMotion.matches && !earth.hasAttribute('src')) earth.src = textureUrl;
+  if (!phoneScreen.matches && !reducedMotion.matches && !earth.hasAttribute('src')) earth.src = textureUrl;
 }
 
 loadEarth();
@@ -73,49 +74,77 @@ function paintEarth(canvas, animation, duration) {
   return () => window.cancelAnimationFrame(frame);
 }
 
-export async function rollWorldTransition(swapPage) {
-  if (reducedMotion.matches || document.hidden || typeof Element.prototype.animate !== 'function') {
-    swapPage();
-    return;
-  }
-
+function animateGlobe(overlay) {
   loadEarth();
-  const overlay = document.createElement('div');
-  overlay.className = 'world-switch';
-  overlay.setAttribute('aria-hidden', 'true');
   overlay.innerHTML = `<div class="world-switch__wash"></div>
     <div class="world-switch__globe"><div class="world-switch__surface"><canvas width="208" height="208"></canvas></div></div>`;
-  document.body.append(overlay);
   const wash = overlay.querySelector('.world-switch__wash');
   const globe = overlay.querySelector('.world-switch__globe');
   const surface = overlay.querySelector('.world-switch__surface');
   const radius = globe.offsetWidth / 2;
   const width = overlay.offsetWidth;
   const rollDuration = 1000;
-  const easing = 'cubic-bezier(.56,.02,.33,1)';
+
+  const roll = globe.animate([
+    { transform: `translate3d(${width + radius * .4}px,-50%,0)` },
+    { transform: `translate3d(${-radius - 12}px,-50%,0)` },
+  ], { duration: rollDuration, easing: 'linear', fill: 'both' });
+  surface.animate([{ transform: 'rotate(14deg)' }, { transform: 'rotate(-129deg)' }],
+    { duration: rollDuration, easing: 'linear', fill: 'both' });
+  const cover = wash.animate([{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }],
+    { duration: 800, easing: 'linear', fill: 'both' });
+
   let stopPainting;
+  try { stopPainting = paintEarth(overlay.querySelector('canvas'), roll, rollDuration); }
+  catch { /* The sphere has a CSS fallback when the texture is unavailable. */ }
+
+  return { cover, stopPainting, revealDuration: 310 };
+}
+
+function animateRoad(overlay) {
+  overlay.innerHTML = `<div class="road-switch__track"></div>
+    <div class="road-switch__car">
+      <div class="road-car__luggage"><i></i><i></i></div>
+      <div class="road-car__cabin"><i></i><i></i></div>
+      <div class="road-car__body"></div>
+      <div class="road-car__wheel road-car__wheel--front"></div>
+      <div class="road-car__wheel road-car__wheel--rear"></div>
+    </div>`;
+  const car = overlay.querySelector('.road-switch__car');
+  const exit = car.animate([
+    { transform: `translate3d(${overlay.offsetWidth - 12}px,0,0)` },
+    { transform: `translate3d(${-car.offsetWidth - 12}px,0,0)` },
+  ], { duration: 760, easing: 'linear', fill: 'both' });
+  const cover = overlay.animate([{ opacity: 0 }, { opacity: 1, offset: .42 }, { opacity: 1 }],
+    { duration: 365, easing: 'linear', fill: 'both' });
+  return { cover, exit, revealDuration: 150 };
+}
+
+export async function rollWorldTransition(swapPage) {
+  if (reducedMotion.matches || document.hidden || typeof Element.prototype.animate !== 'function') {
+    swapPage();
+    return;
+  }
+
+  const mobile = phoneScreen.matches;
+  const overlay = document.createElement('div');
+  overlay.className = mobile ? 'world-switch road-switch' : 'world-switch';
+  overlay.setAttribute('aria-hidden', 'true');
+  document.body.append(overlay);
+  let transition;
   let swapped = false;
 
   try {
-    const roll = globe.animate([
-      { transform: `translate3d(${width + radius + 24}px,-50%,0)` },
-      { transform: `translate3d(${-radius - 24}px,-50%,0)` },
-    ], { duration: rollDuration, easing, fill: 'both' });
-    surface.animate([{ transform: 'rotate(14deg)' }, { transform: 'rotate(-129deg)' }],
-      { duration: rollDuration, easing, fill: 'both' });
-    const cover = wash.animate([{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }],
-      { duration: 800, easing, fill: 'both' });
-    try { stopPainting = paintEarth(overlay.querySelector('canvas'), roll, rollDuration); }
-    catch { /* The sphere has a CSS fallback when the texture is unavailable. */ }
-
-    await cover.finished.catch(() => {});
+    transition = mobile ? animateRoad(overlay) : animateGlobe(overlay);
+    await transition.cover.finished.catch(() => {});
     swapped = true;
     swapPage();
+    if (transition.exit) await transition.exit.finished.catch(() => {});
     const reveal = overlay.animate([{ opacity: 1 }, { opacity: 0 }],
-      { duration: 310, easing: 'ease-out', fill: 'both' });
+      { duration: transition.revealDuration, easing: 'ease-out', fill: 'both' });
     await reveal.finished.catch(() => {});
   } finally {
-    stopPainting?.();
+    transition?.stopPainting?.();
     overlay.remove();
     if (!swapped) swapPage();
   }
