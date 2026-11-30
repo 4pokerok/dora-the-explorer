@@ -40,6 +40,23 @@ h1,h2,h3{font-family:var(--heading);letter-spacing:-.045em;line-height:1.03}
 .hero-body p:not(.eyebrow){max-width:385px;font-size:1.13rem;color:#fcfdf3;font-weight:600}
 .hero .button{margin-top:27px;min-height:55px}
 .photo-caption{position:absolute;bottom:25px;right:29px;padding:6px 10px;border-radius:4px;background:#10251cc7;color:#fff;font-size:.8rem;font-weight:800}
+.home-panorama-media{position:absolute;inset:0;z-index:-2;pointer-events:none}
+.home-panorama-slide{position:absolute;inset:0;opacity:0;z-index:0;transition:opacity .75s ease}
+.home-panorama-slide.is-current{z-index:2;opacity:1}
+.home-panorama-slide.is-outgoing{z-index:1;opacity:1}
+.home-panorama-slide .hero-photo{z-index:0}
+.home-panorama-slide .panorama-video{z-index:1}
+.home-panorama-controls{position:absolute;bottom:22px;right:25px;width:min(228px,calc(100% - 36px));padding:8px 10px 0 14px;background:#0c2117e8;border:1px solid #ffffff36;border-radius:9px;color:#fff}
+.home-panorama-caption{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.home-panorama-caption a{display:flex;flex-direction:column;justify-content:center;min-height:44px;line-height:1.15}
+.home-panorama-caption strong{font:800 1.08rem/1.1 var(--heading)}
+.home-panorama-caption span{margin-top:4px;color:#d7e1d6;font-size:.8rem}
+.home-panorama-caption .panorama-control{border-color:#ffffff40;background:#ffffff16;color:#fff}
+.home-panorama-selector{display:grid;grid-template-columns:repeat(4,1fr)}
+.home-panorama-selector button{display:grid;place-items:center;min-height:44px;border:0;border-radius:4px;padding:0 4px;background:none}
+.home-panorama-selector button::before{content:"";width:100%;height:4px;border-radius:4px;background:#ffffff63;transition:background .2s}
+.home-panorama-selector button[aria-pressed="true"]::before{background:#ff9a70}
+.home-panorama-controls :focus-visible{outline-color:#ffab87;outline-offset:2px}
 .section{padding-block:66px;scroll-margin-top:12px}
 .section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:25px}
 .section-head h2,.how h2{font-size:clamp(2.3rem,4.2vw,4.45rem);margin-top:9px;font-weight:900}
@@ -186,6 +203,9 @@ progress::-moz-progress-bar{background:var(--green);border-radius:10px}
 @media(max-width:690px){.frame{width:calc(100% - 32px)}.header{min-height:69px;gap:10px}.hero{min-height:490px;border-radius:9px}.hero::after{background:linear-gradient(90deg,#071e16eb,#091f177c 69%,#091f1744),linear-gradient(0deg,#071e1677,transparent 25%)}.hero-body{padding:45px 23px 62px}.hero-photo{object-position:58% center}.hero h1{font-size:clamp(3.2rem,13vw,5.4rem)}.hero-body p:not(.eyebrow){font-size:1rem}.photo-caption{right:11px;bottom:12px;font-size:.72rem}.section{padding-block:39px}.section-head{align-items:flex-start;flex-direction:column;gap:12px;margin-bottom:15px}.directory-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.country-card div{padding:12px}.country-card p{font-size:.85rem}.country-card .location{left:6px;bottom:6px}.how,.country-main,.route-layout,.quiz-layout{grid-template-columns:1fr;gap:0}.how ol{margin-top:12px}.country-main,.route-layout{gap:12px}.quiz-side{display:none}.quiz-content{padding:22px 16px}.quiz-actions .button{padding-inline:13px}.quiz-layout{min-height:0}.country-hero{min-height:360px}.country-hero .hero-body h1{font-size:clamp(2.75rem,11vw,5rem)}.page-top{margin:12px 0 20px}.footer{min-height:100px;flex-wrap:wrap;padding-block:19px}.footer>span{display:none}.credits{columns:1}}
 @media(max-width:365px){.frame{width:calc(100% - 22px)}.hero h1{font-size:2.95rem}.hero-body{padding-inline:17px}.header-cta{padding:8px 10px}.directory-grid{grid-template-columns:1fr}.quiz-actions{flex-wrap:wrap}}
 @media(max-width:690px){
+  .home-hero .hero-body{padding-block:36px 121px}
+  .home-panorama-controls{bottom:12px;right:12px}
+  .home-panorama-slide .hero-photo,.home-panorama-slide .panorama-video{object-position:55% center}
   .header-cta{min-height:44px}
   .back{align-items:center;min-height:44px;margin:0 0 6px}
   .page:not(.quiz-page){padding-bottom:32px}

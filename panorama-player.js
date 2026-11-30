@@ -5,10 +5,14 @@ const players = new Map();
 const warmups = new Map();
 const lookAhead = 6;
 const maxWarmups = 2;
+const sceneDuration = 6800;
+const fadeDuration = 750;
 let enabledByUser;
+let homePanorama;
 
 const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
   for (const entry of entries) {
+    if (entry.target === homePanorama?.element) homePanorama.visibility = entry.intersectionRatio;
     const player = players.get(entry.target);
     if (player) player.visibility = entry.intersectionRatio;
   }
@@ -28,6 +32,12 @@ export const panoramaControl = '<button class="panorama-control" type="button" d
 
 function playbackEnabled() {
   return enabledByUser ?? (!motionPreference.matches && !navigator.connection?.saveData);
+}
+
+function backgroundLoadingAllowed() {
+  const connection = navigator.connection;
+  return playbackEnabled() && !document.hidden && !motionPreference.matches && !connection?.saveData
+    && connection?.effectiveType !== 'slow-2g' && connection?.effectiveType !== '2g';
 }
 
 function attachSource(video) {
@@ -51,11 +61,9 @@ function resetSource(video) {
 }
 
 function warmUpcoming(active) {
-  const connection = navigator.connection;
   const entries = [...players];
   const lastOnScreen = entries.findLastIndex(([, player]) => player.visibility >= .2);
-  const canWarm = playbackEnabled() && !document.hidden && !motionPreference.matches && !connection?.saveData
-    && connection?.effectiveType !== 'slow-2g' && connection?.effectiveType !== '2g';
+  const canWarm = backgroundLoadingAllowed() && homePanorama?.visibility !== -1;
   const upcoming = canWarm ? entries.slice(lastOnScreen + 1, lastOnScreen + 1 + lookAhead) : [];
   const candidates = new Set(upcoming.map(([video]) => video));
 
@@ -83,6 +91,99 @@ function warmUpcoming(active) {
   }
 }
 
+function createHomePanorama(element) {
+  const slides = [...element.querySelectorAll('[data-home-slide]')];
+  const videos = slides.map(slide => slide.querySelector('video'));
+  const caption = element.querySelector('[data-home-country]');
+  const captionCountry = caption.querySelector('strong');
+  const captionPlace = caption.querySelector('span');
+  const selectors = [...element.querySelectorAll('[data-home-select]')];
+  let current = 0;
+  let outgoing;
+  let timer;
+  let fadeTimer;
+  let running = false;
+
+  function scheduleNext(captionBlurred = false) {
+    window.clearTimeout(timer);
+    if (!running || (!captionBlurred && document.activeElement === caption)) return;
+    timer = window.setTimeout(() => showScene((current + 1) % slides.length), sceneDuration);
+  }
+
+  function warmNext() {
+    if (running && backgroundLoadingAllowed()) attachSource(videos[(current + 1) % slides.length]);
+  }
+
+  function playCurrent() {
+    const video = videos[current];
+    video.muted = true;
+    attachSource(video);
+    video.play().catch(() => {
+      // The scene still has a matching poster if autoplay is unavailable.
+      warmNext();
+    });
+  }
+
+  function showScene(index) {
+    if (index !== current) {
+      videos[current].pause();
+      window.clearTimeout(fadeTimer);
+      outgoing?.classList.remove('is-outgoing');
+      outgoing = slides[current];
+      outgoing.classList.replace('is-current', 'is-outgoing');
+      fadeTimer = window.setTimeout(() => outgoing.classList.remove('is-outgoing'), fadeDuration);
+      selectors[current].setAttribute('aria-pressed', 'false');
+
+      current = index;
+      const slide = slides[current];
+      const video = videos[current];
+      slide.classList.add('is-current');
+      selectors[current].setAttribute('aria-pressed', 'true');
+      caption.href = `#country/${slide.dataset.homeSlide}`;
+      captionCountry.textContent = slide.dataset.countryName;
+      captionPlace.textContent = slide.dataset.place;
+      if (video.readyState >= HTMLMediaElement.HAVE_METADATA) video.currentTime = 0;
+      if (running) playCurrent();
+    }
+    scheduleNext();
+  }
+
+  for (const [index, selector] of selectors.entries()) {
+    selector.addEventListener('click', () => showScene(index));
+  }
+  for (const [index, video] of videos.entries()) {
+    video.addEventListener('playing', () => {
+      video.classList.add('is-playing');
+      if (index === current) warmNext();
+    });
+    video.addEventListener('error', () => video.classList.remove('is-playing'));
+  }
+  caption.addEventListener('focus', () => window.clearTimeout(timer));
+  caption.addEventListener('blur', () => scheduleNext(true));
+
+  return {
+    element,
+    visibility: observer ? -1 : 1,
+    sync(enabled) {
+      const shouldRun = enabled && !document.hidden && this.visibility >= .2;
+      if (shouldRun === running) return;
+      running = shouldRun;
+      if (running) playCurrent();
+      else videos[current].pause();
+      scheduleNext();
+    },
+    dispose() {
+      running = false;
+      window.clearTimeout(timer);
+      window.clearTimeout(fadeTimer);
+      for (const video of videos) {
+        video.pause();
+        if (video.hasAttribute('src')) resetSource(video);
+      }
+    },
+  };
+}
+
 function syncPlayback() {
   const enabled = playbackEnabled();
   const label = enabled ? 'Приостановить панорамы' : 'Включить панорамы';
@@ -91,6 +192,7 @@ function syncPlayback() {
     control.setAttribute('aria-label', label);
     control.title = label;
   }
+  homePanorama?.sync(enabled);
 
   const active = new Set();
   if (enabled && !document.hidden) {
@@ -117,6 +219,10 @@ function syncPlayback() {
 
 export function mountPanoramas(root) {
   observer?.disconnect();
+  homePanorama?.dispose();
+  const home = root.querySelector('[data-home-panorama]');
+  homePanorama = home ? createHomePanorama(home) : null;
+  if (home) observer?.observe(home);
   for (const video of players.keys()) {
     finishWarmup(video);
     video.pause();
@@ -125,6 +231,7 @@ export function mountPanoramas(root) {
   players.clear();
 
   for (const video of root.querySelectorAll('[data-panorama-src]')) {
+    if (home?.contains(video)) continue;
     players.set(video, { visibility: observer ? 0 : 1, requested: false, failed: false, warmupTimedOut: false });
     const warmupReady = () => {
       if (finishWarmup(video)) syncPlayback();
@@ -144,10 +251,12 @@ export function mountPanoramas(root) {
     }, { once: true });
     observer?.observe(video);
   }
-  root.querySelector('[data-panorama-control]')?.addEventListener('click', () => {
-    enabledByUser = !playbackEnabled();
-    syncPlayback();
-  });
+  for (const control of root.querySelectorAll('[data-panorama-control]')) {
+    control.addEventListener('click', () => {
+      enabledByUser = !playbackEnabled();
+      syncPlayback();
+    });
+  }
   syncPlayback();
 }
 

@@ -1,5 +1,5 @@
 import { countries } from './countries.js';
-import { mountPanoramas, panoramaControl, panoramaPoster, panoramaVideo } from './panorama-player.js?v=video-preload';
+import { mountPanoramas, panoramaControl, panoramaPoster, panoramaVideo } from './panorama-player.js?v=home-panoramas';
 import { panoramaCredits } from './panorama-credits.js';
 import { mountRouteMap } from './route-map.js';
 
@@ -50,6 +50,9 @@ const main = document.querySelector('main');
 const dialog = document.querySelector('#order-dialog');
 const byId = new Map(countries.map(item => [item.id, item]));
 const featured = ['jp', 'is', 'pt'];
+const homeScenes = [
+  ['jp', 'Фудзи'], ['is', 'Водопад Скоугафосс'], ['pe', 'Мачу-Пикчу'], ['th', 'Побережье Краби'],
+].map(([id, place]) => ({ id, place, name: byId.get(id).name }));
 const photos = fetch('assets/photos.json').then(response => response.ok ? response.json() : {}).catch(() => ({}));
 const matchState = { step: 0, answers: [], result: null };
 const countryStates = new Map();
@@ -75,15 +78,29 @@ const countryCard = item => `<a class="country-card" href="#country/${item.id}">
 </a>`;
 
 function renderHome() {
-  main.innerHTML = `<section class="hero" aria-labelledby="home-title">
-    <img class="hero-photo" src="assets/braies.jpg" alt="" fetchpriority="high">
+  const firstScene = homeScenes[0];
+  main.innerHTML = `<section class="hero home-hero" aria-labelledby="home-title" data-home-panorama>
+    <div class="home-panorama-media" aria-hidden="true">
+      ${homeScenes.map(({ id, name, place }, index) => `<div class="home-panorama-slide ${index === 0 ? 'is-current' : ''}"
+        data-home-slide="${id}" data-country-name="${name}" data-place="${place}">
+        <img class="hero-photo" src="${panoramaPoster(id)}" alt="" ${index === 0 ? 'fetchpriority="high"' : 'fetchpriority="low" decoding="async"'}>
+        ${panoramaVideo(id)}</div>`).join('')}
+    </div>
     <div class="hero-body">
       ${eyebrow('Интерактивный путеводитель')}
       <h1 id="home-title">Куда тебя<br>тянет<span>?</span></h1>
       <p>Ответь на 10 вопросов и узнай, какая из 25 стран подходит тебе по настроению.</p>
       <a class="button" href="#match" data-new-match>Подобрать страну</a>
     </div>
-    <a class="photo-caption" href="https://unsplash.com/photos/cabin-on-lake-rECMH-5WQS8" target="_blank" rel="noopener">Озеро Брайес · Италия</a>
+    <div class="home-panorama-controls">
+      <div class="home-panorama-caption">
+        <a href="#country/${firstScene.id}" data-home-country><strong>${firstScene.name}</strong><span>${firstScene.place}</span></a>
+        ${panoramaControl}
+      </div>
+      <div class="home-panorama-selector" role="group" aria-label="Выбрать панораму">
+        ${homeScenes.map(({ name }, index) => `<button type="button" data-home-select="${index}" aria-label="${name}" aria-pressed="${index === 0}"></button>`).join('')}
+      </div>
+    </div>
   </section>
   <section id="destinations" class="section" aria-labelledby="destinations-title">
     <div class="section-head"><div>${eyebrow('Атлас путешествий')}<h2 id="destinations-title">Куда поехать</h2></div>
