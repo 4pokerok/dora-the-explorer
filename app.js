@@ -3,6 +3,7 @@ import { mountPanoramas, panoramaControl, panoramaPoster, panoramaVideo } from '
 import { panoramaCredits } from './panorama-credits.js';
 import { mountRouteMap } from './route-map.js';
 import { countryGuides } from './country-guides.js';
+import { playTravelTransition } from './travel-transition.js?v=travel-intro';
 
 const questions = [
   ['Где ты хочешь проснуться в первый день?', [
@@ -417,6 +418,37 @@ function render() {
   }
 }
 
+let shownHash = location.hash;
+let transitionPhase = 'idle';
+
+function renderCurrentPage() {
+  shownHash = location.hash;
+  render();
+}
+
+function pageHash(hash) {
+  return ['', '#', '#how', '#destinations', '#main-content'].includes(hash) ? '' : hash;
+}
+
+async function navigatePage() {
+  if (dialog.open) dialog.close();
+  if (transitionPhase === 'covering') return;
+  if (transitionPhase === 'covered' || pageHash(shownHash) === pageHash(location.hash)) {
+    renderCurrentPage();
+    return;
+  }
+
+  transitionPhase = 'covering';
+  try {
+    await playTravelTransition(() => {
+      transitionPhase = 'covered';
+      renderCurrentPage();
+    });
+  } finally {
+    transitionPhase = 'idle';
+  }
+}
+
 document.addEventListener('click', event => {
   if (event.target.closest('.skip')) {
     event.preventDefault();
@@ -433,8 +465,5 @@ document.addEventListener('click', event => {
   const order = event.target.closest('[data-order]');
   if (order) renderOrder(byId.get(order.dataset.order));
 });
-window.addEventListener('hashchange', () => {
-  if (dialog.open) dialog.close();
-  render();
-});
-render();
+window.addEventListener('hashchange', navigatePage);
+renderCurrentPage();
