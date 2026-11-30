@@ -8,11 +8,11 @@ const maxWarmups = 2;
 const sceneDuration = 6800;
 const fadeDuration = 750;
 let enabledByUser;
-let homePanorama;
+let sceneCarousel;
 
 const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
   for (const entry of entries) {
-    if (entry.target === homePanorama?.element) homePanorama.visibility = entry.intersectionRatio;
+    if (entry.target === sceneCarousel?.element) sceneCarousel.visibility = entry.intersectionRatio;
     const player = players.get(entry.target);
     if (player) player.visibility = entry.intersectionRatio;
   }
@@ -63,7 +63,7 @@ function resetSource(video) {
 function warmUpcoming(active) {
   const entries = [...players];
   const lastOnScreen = entries.findLastIndex(([, player]) => player.visibility >= .2);
-  const canWarm = backgroundLoadingAllowed() && homePanorama?.visibility !== -1;
+  const canWarm = backgroundLoadingAllowed() && sceneCarousel?.visibility !== -1;
   const upcoming = canWarm ? entries.slice(lastOnScreen + 1, lastOnScreen + 1 + lookAhead) : [];
   const candidates = new Set(upcoming.map(([video]) => video));
 
@@ -91,13 +91,13 @@ function warmUpcoming(active) {
   }
 }
 
-function createHomePanorama(element) {
-  const slides = [...element.querySelectorAll('[data-home-slide]')];
+function createSceneCarousel(element) {
+  const slides = [...element.querySelectorAll('[data-scene-slide]')];
   const videos = slides.map(slide => slide.querySelector('video'));
-  const caption = element.querySelector('[data-home-country]');
+  const caption = element.querySelector('[data-scene-caption]');
   const captionCountry = caption.querySelector('strong');
   const captionPlace = caption.querySelector('span');
-  const selectors = [...element.querySelectorAll('[data-home-select]')];
+  const selectors = [...element.querySelectorAll('[data-scene-select]')];
   let current = 0;
   let outgoing;
   let timer;
@@ -139,7 +139,7 @@ function createHomePanorama(element) {
       const video = videos[current];
       slide.classList.add('is-current');
       selectors[current].setAttribute('aria-pressed', 'true');
-      caption.href = `#country/${slide.dataset.homeSlide}`;
+      if (caption.hasAttribute('href')) caption.href = `#country/${slide.dataset.sceneSlide}`;
       captionCountry.textContent = slide.dataset.countryName;
       captionPlace.textContent = slide.dataset.place;
       if (video.readyState >= HTMLMediaElement.HAVE_METADATA) video.currentTime = 0;
@@ -192,7 +192,7 @@ function syncPlayback() {
     control.setAttribute('aria-label', label);
     control.title = label;
   }
-  homePanorama?.sync(enabled);
+  sceneCarousel?.sync(enabled);
 
   const active = new Set();
   if (enabled && !document.hidden) {
@@ -219,10 +219,10 @@ function syncPlayback() {
 
 export function mountPanoramas(root) {
   observer?.disconnect();
-  homePanorama?.dispose();
-  const home = root.querySelector('[data-home-panorama]');
-  homePanorama = home ? createHomePanorama(home) : null;
-  if (home) observer?.observe(home);
+  sceneCarousel?.dispose();
+  const carousel = root.querySelector('[data-scene-carousel]');
+  sceneCarousel = carousel ? createSceneCarousel(carousel) : null;
+  if (carousel) observer?.observe(carousel);
   for (const video of players.keys()) {
     finishWarmup(video);
     video.pause();
@@ -231,7 +231,7 @@ export function mountPanoramas(root) {
   players.clear();
 
   for (const video of root.querySelectorAll('[data-panorama-src]')) {
-    if (home?.contains(video)) continue;
+    if (carousel?.contains(video)) continue;
     players.set(video, { visibility: observer ? 0 : 1, requested: false, failed: false, warmupTimedOut: false });
     const warmupReady = () => {
       if (finishWarmup(video)) syncPlayback();

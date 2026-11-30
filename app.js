@@ -1,5 +1,5 @@
 import { countries } from './countries.js?v=quiz-fixes';
-import { mountPanoramas, panoramaControl, panoramaPoster, panoramaVideo } from './panorama-player.js?v=home-panoramas';
+import { mountPanoramas, panoramaControl, panoramaPoster, panoramaVideo } from './panorama-player.js?v=match-panoramas';
 import { panoramaCredits } from './panorama-credits.js';
 import { mountRouteMap } from './route-map.js';
 import { countryGuides } from './country-guides.js';
@@ -59,6 +59,7 @@ const featured = ['jp', 'is', 'pt'];
 const homeScenes = [
   ['jp', 'Фудзи'], ['is', 'Водопад Скоугафосс'], ['pe', 'Мачу-Пикчу'], ['th', 'Побережье Краби'],
 ].map(([id, place]) => ({ id, place, name: byId.get(id).name }));
+const matchScenes = [{ id: 'it', name: byId.get('it').name, place: 'Доломиты' }, ...homeScenes];
 const photos = fetch('assets/photos.json').then(response => response.ok ? response.json() : {}).catch(() => ({}));
 const matchState = { step: 0, answers: [], result: null };
 const countryStates = new Map();
@@ -118,30 +119,40 @@ const countryCard = item => `<a class="country-card" href="#country/${item.id}">
   <div><h3>${item.name}</h3><p>${item.tagline}</p></div>
 </a>`;
 
-function renderHome() {
-  const firstScene = homeScenes[0];
-  main.innerHTML = `<section class="hero home-hero" aria-labelledby="home-title" data-home-panorama>
-    <div class="home-panorama-media" aria-hidden="true">
-      ${homeScenes.map(({ id, name, place }, index) => `<div class="home-panorama-slide ${index === 0 ? 'is-current' : ''}"
-        data-home-slide="${id}" data-country-name="${name}" data-place="${place}">
-        <img class="hero-photo" src="${panoramaPoster(id)}" alt="" ${index === 0 ? 'fetchpriority="high"' : 'fetchpriority="low" decoding="async"'}>
+function panoramaSlides(scenes, eager = false) {
+  return `<div class="scene-carousel-media" aria-hidden="true">
+      ${scenes.map(({ id, name, place }, index) => `<div class="scene-carousel-slide ${index === 0 ? 'is-current' : ''}"
+        data-scene-slide="${id}" data-country-name="${name}" data-place="${place}">
+        <img class="hero-photo" src="${panoramaPoster(id)}" alt="" loading="${eager ? 'eager' : 'lazy'}"
+          fetchpriority="${eager && index === 0 ? 'high' : 'low'}" decoding="async">
         ${panoramaVideo(id)}</div>`).join('')}
-    </div>
+    </div>`;
+}
+
+function panoramaNavigation(scenes, linkedCaption = false) {
+  const { id, name, place } = scenes[0];
+  const caption = `<strong>${name}</strong><span>${place}</span>`;
+  return `<div class="scene-carousel-controls">
+      <div class="scene-carousel-caption">
+        ${linkedCaption ? `<a href="#country/${id}" data-scene-caption>${caption}</a>` : `<div data-scene-caption>${caption}</div>`}
+        ${panoramaControl}
+      </div>
+      <div class="scene-carousel-selector" role="group" aria-label="Выбрать панораму">
+        ${scenes.map(({ name }, index) => `<button type="button" data-scene-select="${index}" aria-label="${name}" aria-pressed="${index === 0}"></button>`).join('')}
+      </div>
+    </div>`;
+}
+
+function renderHome() {
+  main.innerHTML = `<section class="hero home-hero" aria-labelledby="home-title" data-scene-carousel>
+    ${panoramaSlides(homeScenes, true)}
     <div class="hero-body">
       ${eyebrow('Интерактивный путеводитель')}
       <h1 id="home-title">Куда тебя<br>тянет<span>?</span></h1>
       <p>Ответь на 10 вопросов и узнай, какая из 25 стран подходит тебе по настроению.</p>
       <a class="button" href="#match" data-new-match>Подобрать страну</a>
     </div>
-    <div class="home-panorama-controls">
-      <div class="home-panorama-caption">
-        <a href="#country/${firstScene.id}" data-home-country><strong>${firstScene.name}</strong><span>${firstScene.place}</span></a>
-        ${panoramaControl}
-      </div>
-      <div class="home-panorama-selector" role="group" aria-label="Выбрать панораму">
-        ${homeScenes.map(({ name }, index) => `<button type="button" data-home-select="${index}" aria-label="${name}" aria-pressed="${index === 0}"></button>`).join('')}
-      </div>
-    </div>
+    ${panoramaNavigation(homeScenes, true)}
   </section>
   <section id="destinations" class="section" aria-labelledby="destinations-title">
     <div class="section-head"><div>${eyebrow('Атлас путешествий')}<h2 id="destinations-title">Куда поехать</h2></div>
@@ -222,10 +233,9 @@ function shuffledOptions(quiz, item, step) {
   return [title, order[offset].map(index => [choices[index], index])];
 }
 
-function questionForm({ group, title, options, state, count, completeLabel, side, sideLabel, returnTo }) {
+function questionForm({ group, title, options, state, count, completeLabel, side, sideLabel, scenes, returnTo }) {
   const value = state.answers[state.step];
-  main.innerHTML = `<article class="page quiz-page">${back(...returnTo)}<div class="quiz-layout">
-    <form class="quiz-content" id="question-form">
+  const form = `<form class="quiz-content" id="question-form">
       ${eyebrow(group)}
       <div class="progress-wrap"><span id="progress-label">Вопрос ${state.step + 1} из ${count}</span>
         <progress aria-labelledby="progress-label" value="${state.step + 1}" max="${count}"></progress></div>
@@ -236,8 +246,19 @@ function questionForm({ group, title, options, state, count, completeLabel, side
       <div class="quiz-actions">${state.step > 0 ? '<button class="button button-outline" type="button" data-previous>Назад</button>' : ''}
         <button class="button next" ${value === undefined ? 'disabled' : ''} type="submit">${state.step + 1 === count ? completeLabel : 'Продолжить'}</button>
       </div>
-    </form><div class="quiz-side">${photo(side, 'eager')}<span class="photo-caption">${sideLabel}</span></div>
-    </div></article>`;
+    </form>`;
+
+  const previousForm = scenes && main.querySelector('.match-page #question-form');
+  if (previousForm) {
+    previousForm.outerHTML = form;
+    return;
+  }
+
+  const panel = scenes ? `<aside class="quiz-side match-panorama" data-scene-carousel aria-label="Панорамы стран">
+      ${panoramaSlides(scenes)}${panoramaNavigation(scenes)}
+    </aside>` : `<div class="quiz-side">${photo(side, 'eager')}<span class="photo-caption">${sideLabel}</span></div>`;
+  main.innerHTML = `<article class="page quiz-page${scenes ? ' match-page' : ''}">${back(...returnTo)}
+    <div class="quiz-layout">${form}${panel}</div></article>`;
 }
 
 function connectForm(state, onNext, onPrevious) {
@@ -295,7 +316,7 @@ function focusQuestion() {
 function renderMatch() {
   const [title, options] = questions[matchState.step];
   questionForm({ group: 'Подбор страны', title, options: options.map(([label], index) => [label, index]), state: matchState,
-    count: questions.length, completeLabel: 'Узнать страну', side: 'braies', sideLabel: 'Доломиты · Италия', returnTo: ['#', 'На главную'] });
+    count: questions.length, completeLabel: 'Узнать страну', scenes: matchScenes, returnTo: ['#', 'На главную'] });
   connectForm(matchState, () => {
     if (matchState.step + 1 < questions.length) {
       matchState.step += 1;
