@@ -3,6 +3,7 @@ import { mountPanoramas, panoramaControl, panoramaPoster, panoramaVideo } from '
 import { panoramaCredits } from './panorama-credits.js';
 import { mountRouteMap } from './route-map.js';
 import { countryGuides } from './country-guides.js';
+import { rollWorldTransition } from './world-transition.js';
 
 const questions = [
   ['Где ты хочешь проснуться в первый день?', [
@@ -370,7 +371,8 @@ async function renderCredits() {
       `<li><a href="${panoramaCredits[item.id].source}">${item.name} · Pexels</a></li>`).join('')}</ul>
     <h2>Фотографии</h2>
     <p class="lede">На страницах оригиналов указаны авторы и лицензии.</p><ul class="credits" id="photo-credits">
-    <li><a href="https://unsplash.com/photos/cabin-on-lake-rECMH-5WQS8">Доломиты · Unsplash</a></li></ul></article>`;
+    <li><a href="https://unsplash.com/photos/cabin-on-lake-rECMH-5WQS8">Доломиты · Unsplash</a></li>
+    <li><a href="https://svs.gsfc.nasa.gov/2915/">Глобус · Blue Marble, NASA Goddard SVS</a></li></ul></article>`;
   const credits = await photos;
   const list = document.querySelector('#photo-credits');
   if (!list) return;
@@ -411,6 +413,39 @@ function render() {
   }
 }
 
+function pageIdentity(hash) {
+  const [view, id] = hash.slice(1).split('/');
+  if (view === 'match' || view === 'catalog' || view === 'photos') return view;
+  if (view === 'result') return matchState.result ? view : 'match';
+  if (byId.has(id) && (view === 'country' || view === 'quiz' || view === 'guide')) return `${view}/${id}`;
+  return 'home';
+}
+
+let displayedHash;
+let changingPage = false;
+
+function showCurrentPage() {
+  displayedHash = location.hash;
+  render();
+}
+
+async function navigatePage() {
+  if (changingPage || displayedHash === location.hash) return;
+  if (pageIdentity(displayedHash) === pageIdentity(location.hash)) {
+    showCurrentPage();
+    return;
+  }
+
+  changingPage = true;
+  try {
+    if (dialog.open) dialog.close();
+    await rollWorldTransition(showCurrentPage);
+  } finally {
+    changingPage = false;
+    if (displayedHash !== location.hash) void navigatePage();
+  }
+}
+
 document.addEventListener('click', event => {
   if (event.target.closest('.skip')) {
     event.preventDefault();
@@ -422,10 +457,10 @@ document.addEventListener('click', event => {
     matchState.step = 0;
     matchState.answers = [];
     matchState.result = null;
-    if (location.hash === '#match') renderMatch();
+    if (!changingPage && location.hash === '#match') renderMatch();
   }
   const order = event.target.closest('[data-order]');
   if (order) renderOrder(byId.get(order.dataset.order));
 });
-window.addEventListener('hashchange', render);
-render();
+window.addEventListener('hashchange', navigatePage);
+showCurrentPage();
