@@ -153,9 +153,17 @@ h1,h2,h3{font-family:var(--heading);letter-spacing:-.045em;line-height:1.03}
   background:radial-gradient(ellipse at 96% 0,#38584a,transparent 78%),var(--green);color:var(--white)
 }
 .about-intro{align-self:center;min-width:0;padding:clamp(25px,5.5vw,76px)}
-.about-intro .page-title{margin:0 0 clamp(20px,3vw,35px);font-size:clamp(2.35rem,5.8vw,5.3rem);text-wrap:balance;overflow-wrap:normal}
-.about-portrait{margin:0;aspect-ratio:5/6;background:#7591a5}
+.about-intro .page-title{margin:0;font-size:clamp(1.95rem,4.45vw,4rem);line-height:1.06;text-wrap:balance;overflow-wrap:normal}
+.about-intro p{margin-top:clamp(15px,2vw,24px);color:#edf2e8;line-height:1.62}
+.about-intro .button{margin-top:clamp(16px,2.5vw,28px)}
+.about-portrait{align-self:stretch;margin:0;aspect-ratio:5/6;background:#7591a5}
 .about-portrait img{height:100%;object-position:50% 66%}
+.about-story{
+  max-width:700px;margin:clamp(32px,6vw,76px) auto 0;
+  color:#34453b;font:400 clamp(1.05rem,1.85vw,1.25rem)/1.72 "PT Serif",Georgia,serif
+}
+.about-story h2{margin:clamp(24px,4vw,48px) 0 12px;color:var(--ink);font-size:clamp(1.6rem,3.3vw,2.65rem);text-wrap:balance}
+.about-story p+p{margin-top:1.15em}
 .page-top{margin:22px 0 30px}
 .back{display:inline-flex;margin:5px 0 21px;padding:7px 0;font-size:.92rem;font-weight:800;color:var(--muted);text-decoration:underline;text-underline-offset:4px}
 .quiz-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr);min-height:570px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--white)}
