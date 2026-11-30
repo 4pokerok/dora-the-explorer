@@ -53,7 +53,7 @@ const main = document.querySelector('main');
 const dialog = document.querySelector('#order-dialog');
 const passportLink = document.querySelector('.passport-link');
 const aboutLink = document.querySelector('.about-link');
-const telegramUrl = document.querySelector('.header-telegram').href;
+const telegramContactUrl = document.querySelector('[data-telegram-contact]').href;
 const byId = new Map(countries.map(item => [item.id, item]));
 const featured = ['jp', 'is', 'pt'];
 const homeScenes = [
@@ -455,7 +455,7 @@ function renderGuide(item) {
 }
 
 function renderOrder(item) {
-  const orderUrl = new URL(telegramUrl);
+  const orderUrl = new URL(telegramContactUrl);
   orderUrl.searchParams.set('text', `Привет! Хочу приобрести гид «${item.name}» из атласа dora the explorer.`);
   dialog.innerHTML = `<h2 id="order-heading">Гид «${item.name}»</h2>
     <p>Чтобы узнать, как получить гид, напиши в Telegram.</p>
@@ -465,13 +465,13 @@ function renderOrder(item) {
 }
 
 function renderAbout() {
-  const telegramHandle = new URL(telegramUrl).pathname.slice(1);
+  const telegramHandle = new URL(telegramContactUrl).pathname.slice(1);
   main.innerHTML = `<article class="page about-page">${back('#', 'На главную')}
     <div class="about-hero">
       <div class="about-intro">
         <h1 class="page-title">я даша — твой проводник в мире путешествий</h1>
         <p>Мир слишком большой и интересный, чтобы ограничиваться одним городом, поэтому я постоянно ищу повод отправиться куда-нибудь ещё! люблю открывать новые страны, гулять по незнакомым улицам, находить места, о которых не пишут в стандартных путеводителях, и узнавать, чем живут люди за тысячи километров от меня</p>
-        <a class="button" href="${telegramUrl}" target="_blank" rel="noopener">Telegram · @${telegramHandle}</a>
+        <a class="button" href="${telegramContactUrl}" target="_blank" rel="noopener">Telegram · @${telegramHandle}</a>
       </div>
       <figure class="about-portrait">
         <img src="assets/creator-portrait.webp" alt="Фото создателя проекта" width="1020" height="1364" fetchpriority="high">
