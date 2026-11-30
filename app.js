@@ -1,9 +1,8 @@
-import { countries } from './countries.js';
+import { countries } from './countries.js?v=quiz-fixes';
 import { mountPanoramas, panoramaControl, panoramaPoster, panoramaVideo } from './panorama-player.js?v=home-panoramas';
 import { panoramaCredits } from './panorama-credits.js';
 import { mountRouteMap } from './route-map.js';
 import { countryGuides } from './country-guides.js';
-import { rollWorldTransition } from './world-transition.js?v=travel-transitions';
 
 const questions = [
   ['Где ты хочешь проснуться в первый день?', [
@@ -192,12 +191,17 @@ function connectForm(state, onNext, onPrevious) {
 
   form.addEventListener('change', () => {
     if (changingStep) return;
-    state.answers[state.step] = Number(new FormData(form).get('answer'));
+    const selected = new FormData(form).get('answer');
+    if (selected === null) return;
+    state.answers[state.step] = Number(selected);
     form.querySelector('.next').disabled = false;
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
-    if (state.answers[state.step] === undefined) return;
+    if (changingStep) return;
+    const selected = new FormData(form).get('answer');
+    if (selected === null) return;
+    state.answers[state.step] = Number(selected);
     void showStep(onNext);
   });
   form.querySelector('[data-previous]')?.addEventListener('click', () => {
@@ -413,39 +417,6 @@ function render() {
   }
 }
 
-function pageIdentity(hash) {
-  const [view, id] = hash.slice(1).split('/');
-  if (view === 'match' || view === 'catalog' || view === 'photos') return view;
-  if (view === 'result') return matchState.result ? view : 'match';
-  if (byId.has(id) && (view === 'country' || view === 'quiz' || view === 'guide')) return `${view}/${id}`;
-  return 'home';
-}
-
-let displayedHash;
-let changingPage = false;
-
-function showCurrentPage() {
-  displayedHash = location.hash;
-  render();
-}
-
-async function navigatePage() {
-  if (changingPage || displayedHash === location.hash) return;
-  if (pageIdentity(displayedHash) === pageIdentity(location.hash)) {
-    showCurrentPage();
-    return;
-  }
-
-  changingPage = true;
-  try {
-    if (dialog.open) dialog.close();
-    await rollWorldTransition(showCurrentPage);
-  } finally {
-    changingPage = false;
-    if (displayedHash !== location.hash) void navigatePage();
-  }
-}
-
 document.addEventListener('click', event => {
   if (event.target.closest('.skip')) {
     event.preventDefault();
@@ -457,10 +428,13 @@ document.addEventListener('click', event => {
     matchState.step = 0;
     matchState.answers = [];
     matchState.result = null;
-    if (!changingPage && location.hash === '#match') renderMatch();
+    if (location.hash === '#match') renderMatch();
   }
   const order = event.target.closest('[data-order]');
   if (order) renderOrder(byId.get(order.dataset.order));
 });
-window.addEventListener('hashchange', navigatePage);
-showCurrentPage();
+window.addEventListener('hashchange', () => {
+  if (dialog.open) dialog.close();
+  render();
+});
+render();

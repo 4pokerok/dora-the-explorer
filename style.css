@@ -99,8 +99,7 @@ h1,h2,h3{font-family:var(--heading);letter-spacing:-.045em;line-height:1.03}
 .how li span{color:#e0e9dc}
 .footer{border-top:1px solid var(--line);min-height:104px;display:flex;align-items:center;justify-content:space-between;gap:16px;color:var(--muted);font-size:.82rem}
 .footer .logotype{color:var(--ink)}
-.page{padding-bottom:60px;animation:enter .32s ease both}
-@keyframes enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.page{padding-bottom:60px}
 .page-title{font-size:clamp(2.6rem,6.5vw,6.15rem);margin:12px 0;font-weight:900;overflow-wrap:anywhere}
 .page-top{margin:22px 0 30px}
 .back{display:inline-flex;margin:5px 0 21px;padding:7px 0;font-size:.92rem;font-weight:800;color:var(--muted);text-decoration:underline;text-underline-offset:4px}
